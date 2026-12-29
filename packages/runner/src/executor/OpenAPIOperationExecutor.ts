@@ -450,7 +450,7 @@ class OpenAPIOperationExecutor {
     // each step derives the next options rather than editing in place
     const withServer = this.#applyServerOptions(rest, normalizedOperation, locator.document);
     const withBody = this.#adaptRequestBody(
-      withServer,
+      this.#encodeFalsyRequestBody(withServer),
       normalizedOperation,
       locator.document,
       locator.jsonPointer,
@@ -836,6 +836,17 @@ class OpenAPIOperationExecutor {
     // buildRequest concatenates the base and the path verbatim, so a trailing
     // slash would double up. swagger-client trims one in its own resolution too
     return { ...withoutServer, baseURL: baseURL.replace(/\/$/, '') };
+  }
+
+  /**
+   * Encodes the request bodies `buildRequest` takes for a missing one. `0` and
+   * `false` are JSON values like any other, so they are handed over as their
+   * JSON text. An empty string and `null` still mean no body.
+   */
+  #encodeFalsyRequestBody(buildOptions: Record<string, unknown>): Record<string, unknown> {
+    const { requestBody } = buildOptions;
+    if (requestBody !== 0 && requestBody !== false) return buildOptions;
+    return { ...buildOptions, requestBody: JSON.stringify(requestBody) };
   }
 
   /**
