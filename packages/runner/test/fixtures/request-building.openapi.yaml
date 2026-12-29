@@ -60,9 +60,39 @@ paths:
       responses:
         '200':
           description: ok
+  /items/{id}/parts:
+    get:
+      operationId: parts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ok
   .other.example/x:
     get:
       operationId: noSlash
+      responses:
+        '200':
+          description: ok
+  /../../admin:
+    get:
+      operationId: escapes
+      responses:
+        '200':
+          description: ok
+  /%2e%2E/admin:
+    get:
+      operationId: escapesEncoded
+      responses:
+        '200':
+          description: ok
+  /..\admin:
+    get:
+      operationId: escapesBackslash
       responses:
         '200':
           description: ok

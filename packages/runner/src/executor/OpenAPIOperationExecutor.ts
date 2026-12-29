@@ -497,6 +497,7 @@ class OpenAPIOperationExecutor {
       });
     }
 
+    this.#rejectDotSegments(request.url, pathTemplate, locator);
     this.#replaceMediaRangeContentType(request);
 
     // a differing value means #adaptRequestContentType swapped the authored
@@ -846,6 +847,32 @@ class OpenAPIOperationExecutor {
     // buildRequest concatenates the base and the path verbatim, so a trailing
     // slash would double up. swagger-client trims one in its own resolution too
     return { ...withoutServer, baseURL: baseURL.replace(/\/$/, '') };
+  }
+
+  /**
+   * Rejects a built URL whose path holds a `.` or `..` segment, written in the
+   * path template or given as a path parameter. Every transport resolves those
+   * before sending, so the request would reach another path than the
+   * operation's, and could leave the server's base path. They cannot be
+   * escaped: `%2e%2e` is resolved the same way. A server URL is not checked,
+   * whoever names it may write it so.
+   */
+  #rejectDotSegments(url: string, pathTemplate: string, locator: OpenAPIOperationLocator): void {
+    // as a URL parser reads it: tabs and newlines removed, a backslash a slash
+    const segmentsOf = (value: string): string[] =>
+      value
+        .replace(/[\t\n\r]/g, '')
+        .split(/[?#]/)[0]
+        .split(/[\\/]/);
+    // a parameter's own slashes are encoded, so the operation's path is as many
+    // segments at the end of the URL as its template has
+    const segments = segmentsOf(url).slice(1 - segmentsOf(pathTemplate).length);
+    if (!segments.some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))) return;
+    throw new ClientError(
+      `Path "${pathTemplate}" cannot be requested: a "." or ".." segment, in it or in a path ` +
+        'parameter value, would send the request to another path',
+      { operationPath: locator.jsonPointer },
+    );
   }
 
   /**

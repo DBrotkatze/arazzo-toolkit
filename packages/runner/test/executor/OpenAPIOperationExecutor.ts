@@ -696,6 +696,30 @@ describe('OpenAPIOperationExecutor', function () {
     specify('should refuse a path without a leading slash', async function () {
       await refuses('noSlash', /does not begin with a slash/);
     });
+
+    specify('should refuse a path that leaves the base path of the server', async function () {
+      await refuses('escapes', /"\." or "\.\." segment/);
+      await refuses('escapesEncoded', /"\." or "\.\." segment/);
+      await refuses('escapesBackslash', /"\." or "\.\." segment/);
+    });
+
+    specify('should refuse a path parameter that is a dot segment', async function () {
+      for (const id of ['.', '..']) {
+        await refuses('parts', /"\." or "\.\." segment/, { parameters: { 'path.id': id } });
+      }
+    });
+
+    specify('should send dots that are not a segment of their own', async function () {
+      const { url } = await send(document, 'parts', { parameters: { 'path.id': '../..x' } });
+
+      assert.strictEqual(url, 'https://api.example.com/v1/items/..%2F..x/parts');
+    });
+
+    specify('should leave dot segments of the server to whoever names it', async function () {
+      const { url } = await send(document, 'search', { server: 'https://example.com/a/../b' });
+
+      assert.strictEqual(url, 'https://example.com/a/../b/search');
+    });
   });
 
   context('security schemes', function () {
