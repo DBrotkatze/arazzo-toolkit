@@ -497,7 +497,7 @@ class OpenAPIOperationExecutor {
       });
     }
 
-    this.#rejectDotSegments(request.url, pathTemplate, locator);
+    this.#rejectEscapingPath(request.url, pathTemplate, locator);
     // back to the value given, which `$request.body` reads like any other scalar
     const { requestBody } = executeOptions;
     if ((requestBody === 0 || requestBody === false) && request.body === String(requestBody)) {
@@ -855,14 +855,18 @@ class OpenAPIOperationExecutor {
   }
 
   /**
-   * Rejects a built URL whose path holds a `.` or `..` segment, written in the
-   * path template or given as a path parameter. Every transport resolves those
-   * before sending, so the request would reach another path than the
-   * operation's, and could leave the server's base path. They cannot be
-   * escaped: `%2e%2e` is resolved the same way. A server URL is not checked,
-   * whoever names it may write it so.
+   * Rejects a built URL whose path would be read as something else.
+   *
+   * A `.` or `..` segment, written in the path template or given as a path
+   * parameter, is resolved by every transport before sending, so the request
+   * would reach another path than the operation's, and could leave the server's
+   * base path. It cannot be escaped: `%2e%2e` is resolved the same way. A server
+   * URL is not checked, whoever names it may write it so.
+   *
+   * With no server URL before it, a path beginning with two slashes would make
+   * its first segment the host.
    */
-  #rejectDotSegments(url: string, pathTemplate: string, locator: OpenAPIOperationLocator): void {
+  #rejectEscapingPath(url: string, pathTemplate: string, locator: OpenAPIOperationLocator): void {
     // as a URL parser reads it: tabs and newlines removed, spaces and control
     // characters at the end too, a backslash a slash
     const segmentsOf = (value: string): string[] =>
@@ -874,7 +878,15 @@ class OpenAPIOperationExecutor {
     // segments at the end of the URL as its template has, whatever characters
     // the names of its parameters hold
     const template = segmentsOf(pathTemplate.replace(/\{[^{}]*\}/g, 'x'));
-    const segments = segmentsOf(url).slice(1 - template.length);
+    const built = segmentsOf(url);
+    if (built.length === template.length && built.length > 2 && built[1] === '') {
+      throw new ClientError(
+        `Path "${pathTemplate}" cannot be requested: with no server URL before it, its first ` +
+          'segment would be the host',
+        { operationPath: locator.jsonPointer },
+      );
+    }
+    const segments = built.slice(1 - template.length);
     if (!segments.some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))) return;
     throw new ClientError(
       `Path "${pathTemplate}" cannot be requested: a "." or ".." segment, in it or in a path ` +

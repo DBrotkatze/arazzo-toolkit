@@ -736,6 +736,18 @@ describe('OpenAPIOperationExecutor', function () {
       }
     });
 
+    specify('should refuse a path that would become the host', async function () {
+      await refuses('hostWithoutServer', /first segment would be the host/);
+    });
+
+    specify('should send a path with two leading slashes after a server URL', async function () {
+      const { url } = await send(document, 'hostWithoutServer', {
+        server: 'https://api.example.com',
+      });
+
+      assert.strictEqual(url, 'https://api.example.com//other.example/x');
+    });
+
     specify('should send dots that are not a segment of their own', async function () {
       const { url } = await send(document, 'parts', { parameters: { 'path.id': '../..x' } });
 

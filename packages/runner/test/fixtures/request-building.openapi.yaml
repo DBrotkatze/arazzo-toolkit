@@ -136,3 +136,11 @@ paths:
       responses:
         '200':
           description: ok
+  //other.example/x:
+    servers:
+      - url: /
+    get:
+      operationId: hostWithoutServer
+      responses:
+        '200':
+          description: ok
