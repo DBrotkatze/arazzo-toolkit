@@ -380,6 +380,14 @@ class OpenAPIOperationExecutor {
       toValue(operation.meta.get('path')) as string,
       toValue(operation.meta.get('http-method')) as string,
     ) as string;
+    const pathTemplate = toValue(operation.meta.get('path')) as string;
+    if (!pathTemplate.startsWith('/')) {
+      // appended to the server URL as is, it could change the host:
+      // `https://example.com` and `.other.example/x`
+      throw new ClientError(`Path "${pathTemplate}" does not begin with a slash`, {
+        operationPath: locator.jsonPointer,
+      });
+    }
     // the interceptor and step are consumed here, the target always comes from
     // the locator, and the transport is the httpClient, so none of these
     // reach buildRequest
@@ -468,7 +476,7 @@ class OpenAPIOperationExecutor {
     this.#declareURLParameters(
       spec,
       undeclared,
-      toValue(operation.meta.get('path')) as string,
+      pathTemplate,
       toValue(operation.meta.get('pointer')) as string,
       locator,
     );

@@ -60,3 +60,9 @@ paths:
       responses:
         '200':
           description: ok
+  .other.example/x:
+    get:
+      operationId: noSlash
+      responses:
+        '200':
+          description: ok

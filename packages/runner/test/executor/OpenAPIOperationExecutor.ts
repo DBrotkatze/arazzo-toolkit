@@ -570,6 +570,20 @@ describe('OpenAPIOperationExecutor', function () {
       return requests[0];
     };
 
+    const refuses = async (
+      operationId: string,
+      message: RegExp,
+      options: Record<string, unknown> = {},
+    ): Promise<void> => {
+      const { executor, requests } = makeExecutor();
+      const error = await rejects(
+        executor.execute(locatorFor(document, operationId), options),
+        ClientError,
+      );
+      assert.match((error as ClientError).message, message);
+      assert.isEmpty(requests);
+    };
+
     specify('should send a pair for each item of a form array', async function () {
       const { body } = await send(document, 'form', {
         requestBody: { tags: ['a', 'b,c'], name: 'x' },
@@ -678,6 +692,10 @@ describe('OpenAPIOperationExecutor', function () {
         );
       },
     );
+
+    specify('should refuse a path without a leading slash', async function () {
+      await refuses('noSlash', /does not begin with a slash/);
+    });
   });
 
   context('security schemes', function () {
