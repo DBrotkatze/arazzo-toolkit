@@ -870,8 +870,10 @@ class OpenAPIOperationExecutor {
         .split(/[?#]/)[0]
         .split(/[\\/]/);
     // a parameter's own slashes are encoded, so the operation's path is as many
-    // segments at the end of the URL as its template has
-    const segments = segmentsOf(url).slice(1 - segmentsOf(pathTemplate).length);
+    // segments at the end of the URL as its template has, whatever characters
+    // the names of its parameters hold
+    const template = segmentsOf(pathTemplate.replace(/\{[^{}]*\}/g, 'x'));
+    const segments = segmentsOf(url).slice(1 - template.length);
     if (!segments.some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))) return;
     throw new ClientError(
       `Path "${pathTemplate}" cannot be requested: a "." or ".." segment, in it or in a path ` +
