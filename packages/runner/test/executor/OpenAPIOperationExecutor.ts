@@ -724,6 +724,7 @@ describe('OpenAPIOperationExecutor', function () {
       await refuses('escapes', /"\." or "\.\." segment/);
       await refuses('escapesEncoded', /"\." or "\.\." segment/);
       await refuses('escapesBackslash', /"\." or "\.\." segment/);
+      await refuses('escapesTrailingSpace', /"\." or "\.\." segment/);
       await refuses('escapesAfterName', /"\." or "\.\." segment/, {
         parameters: { 'path.x?': '1' },
       });

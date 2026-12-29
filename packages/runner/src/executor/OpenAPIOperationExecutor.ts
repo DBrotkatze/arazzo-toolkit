@@ -863,10 +863,11 @@ class OpenAPIOperationExecutor {
    * whoever names it may write it so.
    */
   #rejectDotSegments(url: string, pathTemplate: string, locator: OpenAPIOperationLocator): void {
-    // as a URL parser reads it: tabs and newlines removed, a backslash a slash
+    // as a URL parser reads it: tabs and newlines removed, spaces and control
+    // characters at the end too, a backslash a slash
     const segmentsOf = (value: string): string[] =>
       value
-        .replace(/[\t\n\r]/g, '')
+        .replace(/[\t\n\r]|[\p{Cc} ]+$/gu, '')
         .split(/[?#]/)[0]
         .split(/[\\/]/);
     // a parameter's own slashes are encoded, so the operation's path is as many

@@ -130,3 +130,9 @@ paths:
       responses:
         '200':
           description: ok
+  '/.. ':
+    get:
+      operationId: escapesTrailingSpace
+      responses:
+        '200':
+          description: ok
