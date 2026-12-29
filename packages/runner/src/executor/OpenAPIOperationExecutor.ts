@@ -498,6 +498,11 @@ class OpenAPIOperationExecutor {
     }
 
     this.#rejectDotSegments(request.url, pathTemplate, locator);
+    // back to the value given, which `$request.body` reads like any other scalar
+    const { requestBody } = executeOptions;
+    if ((requestBody === 0 || requestBody === false) && request.body === String(requestBody)) {
+      request.body = requestBody;
+    }
     this.#replaceMediaRangeContentType(request);
 
     // a differing value means #adaptRequestContentType swapped the authored
@@ -878,7 +883,8 @@ class OpenAPIOperationExecutor {
   /**
    * Encodes the request bodies `buildRequest` takes for a missing one. `0` and
    * `false` are JSON values like any other, so they are handed over as their
-   * JSON text. An empty string and `null` still mean no body.
+   * JSON text, which `execute` turns back into the value once the request is
+   * built. An empty string and `null` stay as they are.
    */
   #encodeFalsyRequestBody(buildOptions: Record<string, unknown>): Record<string, unknown> {
     const { requestBody } = buildOptions;

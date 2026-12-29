@@ -634,7 +634,7 @@ describe('OpenAPIOperationExecutor', function () {
         for (const requestBody of [0, false]) {
           const request = await send(target, 'json', { requestBody });
 
-          assert.strictEqual(request.body, String(requestBody));
+          assert.strictEqual(request.body, requestBody);
           assert.strictEqual(request.headers['Content-Type'], 'application/json');
         }
       }
