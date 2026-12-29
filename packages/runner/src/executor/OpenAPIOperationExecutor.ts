@@ -503,7 +503,7 @@ class OpenAPIOperationExecutor {
     if ((requestBody === 0 || requestBody === false) && request.body === String(requestBody)) {
       request.body = requestBody;
     }
-    this.#replaceMediaRangeContentType(request, normalizedOperation);
+    this.#replaceMediaRangeContentType(request, normalizedOperation, locator.document);
 
     // a differing value means #adaptRequestContentType swapped the authored
     // media type for the declared one so the body would attach; the header
@@ -897,12 +897,13 @@ class OpenAPIOperationExecutor {
    * body given without a content type with the first one the operation declares,
    * and what several generators declare by default is `*\/*`, which names no
    * type. OpenAPI 2.0 form fields are labelled as the form they were encoded as,
-   * and a body that is JSON as JSON where the range allows it; any other is left
-   * for the transport to label, which knows a text or a `Blob`.
+   * and a body that is JSON as JSON where the operation accepts it; any other is
+   * left for the transport to label, which knows a text or a `Blob`.
    */
   #replaceMediaRangeContentType(
     request: OpenAPIOperationRequest,
     operation: OpenAPIOperationElement,
+    document: OpenAPIDocument,
   ): void {
     const range = request.headers['Content-Type'];
     if (range === undefined || identify(range) !== 'media-range') return;
@@ -915,11 +916,33 @@ class OpenAPIOperationExecutor {
       request.headers['Content-Type'] = 'application/x-www-form-urlencoded';
       return;
     }
-    // a parameter of the range (`*\/*; charset=utf-8`) does not rule JSON out
-    const acceptsJSON = matches(range, 'application/json', { parameterMatching: 'compatible' });
+    // a string may be the text the range names; any other value is JSON, whichever
+    // of the declared types accepts it. A parameter of a range
+    // (`*\/*; charset=utf-8`) does not rule JSON out
+    const accepted =
+      typeof request.body === 'string' ? [range] : this.#declaredMediaTypes(operation, document);
+    const acceptsJSON = accepted.some((mediaType) =>
+      matches(mediaType, 'application/json', { parameterMatching: 'compatible' }),
+    );
     if (acceptsJSON && this.#isJSON(request.body)) {
       request.headers['Content-Type'] = 'application/json';
     }
+  }
+
+  /**
+   * The media types the operation declares for its request body: those of
+   * `requestBody.content`, or in OpenAPI 2.0 `consumes`, where the document's
+   * applies to an operation without its own.
+   */
+  #declaredMediaTypes(operation: OpenAPIOperationElement, document: OpenAPIDocument): string[] {
+    const { api } = document.parseResult;
+    if (isSwaggerElement(api)) {
+      const consumes = operation.get('consumes') ?? api.get('consumes');
+      return isArrayElement(consumes) ? (toValue(consumes) as string[]) : [];
+    }
+    const requestBody = operation.get('requestBody');
+    const content = isObjectElement(requestBody) ? requestBody.get('content') : undefined;
+    return isObjectElement(content) ? (content.keys() as string[]) : [];
   }
 
   #isJSON(body: unknown): boolean {

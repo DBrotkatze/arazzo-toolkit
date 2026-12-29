@@ -77,3 +77,16 @@ paths:
       responses:
         '200':
           description: ok
+  /text-or-json:
+    post:
+      operationId: textOrJSON
+      consumes:
+        - text/*
+        - application/json
+      parameters:
+        - name: payload
+          in: body
+          schema: {}
+      responses:
+        '200':
+          description: ok

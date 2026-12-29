@@ -669,6 +669,16 @@ describe('OpenAPIOperationExecutor', function () {
       assert.strictEqual(headers['Content-Type'], 'application/json');
     });
 
+    specify('should label a JSON body by a type declared after the range', async function () {
+      for (const target of [document, document2]) {
+        const labelled = await send(target, 'textOrJSON', { requestBody: { a: 1 } });
+        assert.strictEqual(labelled.headers['Content-Type'], 'application/json');
+
+        const text = await send(target, 'textOrJSON', { requestBody: '5' });
+        assert.notProperty(text.headers, 'Content-Type');
+      }
+    });
+
     specify('should leave labelling any other body to the transport', async function () {
       assert.notProperty(
         (await send(document, 'any', { requestBody: '<a/>' })).headers,

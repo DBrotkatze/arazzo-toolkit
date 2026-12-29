@@ -106,3 +106,15 @@ paths:
       responses:
         '200':
           description: ok
+  /text-or-json:
+    post:
+      operationId: textOrJSON
+      requestBody:
+        content:
+          text/*:
+            schema: {}
+          application/json:
+            schema: {}
+      responses:
+        '200':
+          description: ok
