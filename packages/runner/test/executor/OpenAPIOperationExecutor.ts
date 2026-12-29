@@ -656,6 +656,13 @@ describe('OpenAPIOperationExecutor', function () {
       }
     });
 
+    specify('should label OpenAPI 2.0 form fields as a form', async function () {
+      const { headers, body } = await send(document2, 'anyForm', { requestBody: { note: 'x' } });
+
+      assert.strictEqual(headers['Content-Type'], 'application/x-www-form-urlencoded');
+      assert.strictEqual(body, 'note=x');
+    });
+
     specify('should leave labelling any other body to the transport', async function () {
       assert.notProperty(
         (await send(document, 'any', { requestBody: '<a/>' })).headers,

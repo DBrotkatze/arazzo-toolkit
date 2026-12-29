@@ -503,7 +503,7 @@ class OpenAPIOperationExecutor {
     if ((requestBody === 0 || requestBody === false) && request.body === String(requestBody)) {
       request.body = requestBody;
     }
-    this.#replaceMediaRangeContentType(request);
+    this.#replaceMediaRangeContentType(request, normalizedOperation);
 
     // a differing value means #adaptRequestContentType swapped the authored
     // media type for the declared one so the body would attach; the header
@@ -896,13 +896,25 @@ class OpenAPIOperationExecutor {
    * Replaces a `Content-Type` that is a media range. `buildRequest` labels a
    * body given without a content type with the first one the operation declares,
    * and what several generators declare by default is `*\/*`, which names no
-   * type. A body that is JSON is labelled so where the range allows it; any
-   * other is left for the transport to label, which knows a text or a `Blob`.
+   * type. OpenAPI 2.0 form fields are labelled as the form they were encoded as,
+   * and a body that is JSON as JSON where the range allows it; any other is left
+   * for the transport to label, which knows a text or a `Blob`.
    */
-  #replaceMediaRangeContentType(request: OpenAPIOperationRequest): void {
+  #replaceMediaRangeContentType(
+    request: OpenAPIOperationRequest,
+    operation: OpenAPIOperationElement,
+  ): void {
     const range = request.headers['Content-Type'];
     if (range === undefined || identify(range) !== 'media-range') return;
     delete request.headers['Content-Type'];
+    const isForm = this.#declaredParameters(operation).some(
+      (parameter) => toValue(parameter.get('in')) === 'formData',
+    );
+    // fields with a file are a FormData, which the transport labels
+    if (isForm && typeof request.body === 'string') {
+      request.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      return;
+    }
     if (matches(range, 'application/json') && this.#isJSON(request.body)) {
       request.headers['Content-Type'] = 'application/json';
     }
