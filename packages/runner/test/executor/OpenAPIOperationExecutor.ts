@@ -631,6 +631,28 @@ describe('OpenAPIOperationExecutor', function () {
 
       assert.strictEqual(request.body, '{"a": 1}');
     });
+
+    specify('should label a JSON body when the operation declares any type', async function () {
+      for (const target of [document, document2]) {
+        for (const requestBody of [{ a: 1 }, [1], '{"a": 1}']) {
+          const request = await send(target, 'any', { requestBody });
+
+          assert.strictEqual(request.headers['Content-Type'], 'application/json');
+        }
+      }
+    });
+
+    specify('should leave labelling any other body to the transport', async function () {
+      assert.notProperty(
+        (await send(document, 'any', { requestBody: '<a/>' })).headers,
+        'Content-Type',
+      );
+      assert.notProperty(
+        (await send(document, 'image', { requestBody: new Blob(['x'], { type: 'image/png' }) }))
+          .headers,
+        'Content-Type',
+      );
+    });
   });
 
   context('security schemes', function () {

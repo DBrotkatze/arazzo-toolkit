@@ -29,3 +29,23 @@ paths:
       responses:
         '200':
           description: ok
+  /any:
+    post:
+      operationId: any
+      requestBody:
+        content:
+          '*/*':
+            schema: {}
+      responses:
+        '200':
+          description: ok
+  /image:
+    post:
+      operationId: image
+      requestBody:
+        content:
+          image/*:
+            schema: {}
+      responses:
+        '200':
+          description: ok

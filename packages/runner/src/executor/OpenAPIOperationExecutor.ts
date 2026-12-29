@@ -489,6 +489,8 @@ class OpenAPIOperationExecutor {
       });
     }
 
+    this.#replaceMediaRangeContentType(request);
+
     // a differing value means #adaptRequestContentType swapped the authored
     // media type for the declared one so the body would attach; the header
     // still goes out as authored, parameters and all
@@ -847,6 +849,36 @@ class OpenAPIOperationExecutor {
     const { requestBody } = buildOptions;
     if (requestBody !== 0 && requestBody !== false) return buildOptions;
     return { ...buildOptions, requestBody: JSON.stringify(requestBody) };
+  }
+
+  /**
+   * Replaces a `Content-Type` that is a media range. `buildRequest` labels a
+   * body given without a content type with the first one the operation declares,
+   * and what several generators declare by default is `*\/*`, which names no
+   * type. A body that is JSON is labelled so where the range allows it; any
+   * other is left for the transport to label, which knows a text or a `Blob`.
+   */
+  #replaceMediaRangeContentType(request: OpenAPIOperationRequest): void {
+    const range = request.headers['Content-Type'];
+    if (range === undefined || identify(range) !== 'media-range') return;
+    delete request.headers['Content-Type'];
+    if (matches(range, 'application/json') && this.#isJSON(request.body)) {
+      request.headers['Content-Type'] = 'application/json';
+    }
+  }
+
+  #isJSON(body: unknown): boolean {
+    if (typeof body !== 'string') {
+      return (
+        isPlainObject(body) || Array.isArray(body) || ['number', 'boolean'].includes(typeof body)
+      );
+    }
+    try {
+      JSON.parse(body);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /**

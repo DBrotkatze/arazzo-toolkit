@@ -6,6 +6,18 @@ host: api.example.com
 schemes:
   - https
 paths:
+  /any:
+    post:
+      operationId: any
+      consumes:
+        - '*/*'
+      parameters:
+        - name: payload
+          in: body
+          schema: {}
+      responses:
+        '200':
+          description: ok
   /json:
     post:
       operationId: json
