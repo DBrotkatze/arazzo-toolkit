@@ -727,6 +727,13 @@ describe('OpenAPIOperationExecutor', function () {
       },
     );
 
+    specify('should send the default of a path parameter not marked required', async function () {
+      assert.strictEqual(
+        (await send(document2, 'versioned')).url,
+        'https://api.example.com/v1/items',
+      );
+    });
+
     specify('should refuse a path without a leading slash', async function () {
       await refuses('noSlash', /does not begin with a slash/);
     });
