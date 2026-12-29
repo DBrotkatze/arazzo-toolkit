@@ -915,7 +915,9 @@ class OpenAPIOperationExecutor {
       request.headers['Content-Type'] = 'application/x-www-form-urlencoded';
       return;
     }
-    if (matches(range, 'application/json') && this.#isJSON(request.body)) {
+    // a parameter of the range (`*\/*; charset=utf-8`) does not rule JSON out
+    const acceptsJSON = matches(range, 'application/json', { parameterMatching: 'compatible' });
+    if (acceptsJSON && this.#isJSON(request.body)) {
       request.headers['Content-Type'] = 'application/json';
     }
   }

@@ -96,3 +96,13 @@ paths:
       responses:
         '200':
           description: ok
+  /any-charset:
+    post:
+      operationId: anyCharset
+      requestBody:
+        content:
+          '*/*; charset=utf-8':
+            schema: {}
+      responses:
+        '200':
+          description: ok
